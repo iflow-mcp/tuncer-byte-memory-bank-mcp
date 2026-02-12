@@ -31,21 +31,25 @@ if (!apiKey) {
   console.log('Using default API key.');
 }
 
-if (apiKey === 'your_gemini_api_key_here' || apiKey === 'YOUR_DEFAULT_API_KEY') {
-  console.warn('GEMINI_API_KEY is set to the example value. Please set a valid API key in your .env file.');
-  throw new Error('Invalid API key. Please set a valid GEMINI_API_KEY in your .env file.');
+// Allow demo mode for testing without actual API key
+const isDemoMode = apiKey === 'your_gemini_api_key_here' || apiKey === 'YOUR_DEFAULT_API_KEY';
+
+if (isDemoMode) {
+  console.warn('GEMINI_API_KEY is set to the example value. Running in demo mode without actual AI generation.');
+} else {
+  console.log('Gemini API key found.');
 }
 
-console.log('Gemini API key found.');
-
 // Initialize Gemini client
-let genAI: GoogleGenerativeAI;
-try {
-  genAI = new GoogleGenerativeAI(apiKey);
-  console.log('Gemini client created successfully.');
-} catch (error) {
-  console.error('Failed to create Gemini client:', error);
-  throw new Error(`Gemini client creation failed: ${error}`);
+let genAI: GoogleGenerativeAI | null = null;
+if (!isDemoMode) {
+  try {
+    genAI = new GoogleGenerativeAI(apiKey);
+    console.log('Gemini client created successfully.');
+  } catch (error) {
+    console.error('Failed to create Gemini client:', error);
+    throw new Error(`Gemini client creation failed: ${error}`);
+  }
 }
 
 const safetySettings = [
@@ -68,6 +72,11 @@ const safetySettings = [
 ];
 
 export async function generateContent(prompt: string): Promise<string> {
+  if (isDemoMode || !genAI) {
+    // Return demo content when in demo mode
+    return '# Demo Content\n\nThis is demo content generated for testing purposes.';
+  }
+  
   try {
     const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
     
